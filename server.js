@@ -20,21 +20,30 @@ const { Server } = require("socket.io");
 const passport = require("passport");
 require("./config/passport");
 
+
+// Connect Database
 connectDB();
 
 const app = express();
 
+
+// ⭐ CORS CONFIG (Vercel frontend allowed)
+
 app.use(
   cors({
-    origin: "*",
-    methods: ["GET","POST","PUT","DELETE"],
+    origin: "https://helpx-plum.vercel.app",
+    methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true
   })
 );
 
+
+// Middlewares
 app.use(express.json());
 app.use(passport.initialize());
 
+
+// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/messages", messageRoutes);
@@ -43,32 +52,45 @@ app.use("/api/users", userRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/withdraw", withdrawRoutes);
 
+
+// Health Check
 app.get("/", (req, res) => {
   res.send("HelpX API Running");
 });
 
+
+// Create HTTP Server
 const server = http.createServer(app);
 
+
+// ⭐ Socket.IO Setup
 const io = new Server(server, {
   cors: {
-    origin: "*",
-    methods: ["GET","POST"],
+    origin: "https://helpx-plum.vercel.app",
+    methods: ["GET", "POST"],
     credentials: true
   },
-  transports: ["websocket","polling"]
+  transports: ["websocket", "polling"]
 });
 
+
+// ⭐ Socket Events
 io.on("connection", (socket) => {
 
   console.log("User connected:", socket.id);
 
+
+  // Join Chat Room
   socket.on("join_room", (room) => {
 
     socket.join(room);
+
     console.log(`User ${socket.id} joined room: ${room}`);
 
   });
 
+
+  // Send Message
   socket.on("send_message", async (data) => {
 
     try {
@@ -95,6 +117,7 @@ io.on("connection", (socket) => {
 
   });
 
+
   socket.on("disconnect", () => {
 
     console.log("User disconnected:", socket.id);
@@ -103,6 +126,8 @@ io.on("connection", (socket) => {
 
 });
 
+
+// Start Server
 const PORT = process.env.PORT || 5000;
 
 server.listen(PORT, () => {
